@@ -1,0 +1,24 @@
+title: New Admin or Privileged User Created
+id: soc-rule-002
+status: experimental
+description: Detects creation or addition of a user to a privileged admin group (Linux sudo/wheel or Windows Administrators/Domain Admins).
+level: high
+logsource:
+  product: multi
+  service: identity
+detection:
+  type: privileged_group_change
+  event_type: admin_group_add
+  create_event_type: user_created
+  privileged_groups:
+    - sudo
+    - wheel
+    - administrators
+    - domain admins
+  correlation_minutes: 15
+tags:
+  - attack.persistence
+  - attack.t1136
+  - attack.t1098
+falsepositives:
+  - Approved IT onboarding or scheduled break-glass account maintenance.

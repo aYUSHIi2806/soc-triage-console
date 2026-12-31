@@ -1,0 +1,53 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: soc-triage-console
+    restart: unless-stopped
+    # Local-only binding on the host machine (not exposed on LAN/public interfaces)
+    ports:
+      - "127.0.0.1:${SOC_PORT:-8000}:8000"
+    # Let the container reach Ollama running on the host machine (Windows/Mac/Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SOC_DB_PATH: /data/soc.db
+      SOC_LOAD_SAMPLE_DATA: ${SOC_LOAD_SAMPLE_DATA:-true}
+      SOC_RUN_INITIAL_TRIAGE: ${SOC_RUN_INITIAL_TRIAGE:-false}
+      SOC_AUTH_ENABLED: ${SOC_AUTH_ENABLED:-true}
+      SOC_ANALYST_USERNAME: ${SOC_ANALYST_USERNAME:-analyst}
+      SOC_ANALYST_PASSWORD: ${SOC_ANALYST_PASSWORD:-}
+      SOC_ANALYST_PASSWORD_HASH: ${SOC_ANALYST_PASSWORD_HASH:-}
+      SOC_SESSION_SECRET: ${SOC_SESSION_SECRET:?Set SOC_SESSION_SECRET in .env before starting}
+      SOC_SESSION_TTL_SECONDS: ${SOC_SESSION_TTL_SECONDS:-28800}
+      SOC_COOKIE_SECURE: ${SOC_COOKIE_SECURE:-false}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-6}
+      AGENT_TIMEOUT_SECONDS: ${AGENT_TIMEOUT_SECONDS:-180}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-10m}
+    volumes:
+      - soc_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  # Optional containerized Ollama (opt-in only so host Ollama + qwen3.5:4b are reused by default).
+  # Start with: docker compose --profile bundled-ollama up --build
+  ollama:
+    image: ollama/ollama:latest
+    container_name: soc-ollama
+    profiles: ["bundled-ollama"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  soc_data:
+  ollama_data:

@@ -1,0 +1,23 @@
+title: Linux SSH Brute Force Followed by Successful Login
+id: soc-rule-001
+status: experimental
+description: Detects 5 or more failed SSH login attempts followed by a successful SSH login from the same IP and user within 10 minutes.
+level: high
+logsource:
+  product: linux
+  service: sshd
+detection:
+  type: sequence_threshold
+  failure_event_type: ssh_failed
+  success_event_type: ssh_success
+  group_by:
+    - host
+    - src_ip
+    - username
+  threshold: 5
+  timeframe_minutes: 10
+tags:
+  - attack.credential_access
+  - attack.t1110.001
+falsepositives:
+  - Users mistyping a password repeatedly during credential rotation.

@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case #{{ case.id }} — {{ alert.rule_title }} | SOC Triage Console</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --btn-bg: #0284c7;
+      --btn-fg: #ffffff;
+      --high-bg: rgba(239, 68, 68, 0.16);
+      --high-fg: #fca5a5;
+      --med-bg: rgba(245, 158, 11, 0.16);
+      --med-fg: #fcd34d;
+      --low-bg: rgba(56, 189, 248, 0.16);
+      --low-fg: #7dd3fc;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-fg: #86efac;
+      --gray-bg: rgba(148, 163, 184, 0.16);
+      --gray-fg: #cbd5e1;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-alt: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --btn-bg: #0284c7;
+        --btn-fg: #ffffff;
+        --high-bg: #fee2e2;
+        --high-fg: #991b1b;
+        --med-bg: #fef3c7;
+        --med-fg: #92400e;
+        --low-bg: #e0f2fe;
+        --low-fg: #075985;
+        --ok-bg: #dcfce7;
+        --ok-fg: #166534;
+        --gray-bg: #e2e8f0;
+        --gray-fg: #334155;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 1.25rem 1.5rem 3rem; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0.25rem 0 0; font-size: 1.38rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.08rem; }
+    .subtitle { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .nav-link {
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+    .nav-link:hover { border-color: var(--accent); }
+
+    .banner {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+    .banner-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .banner-warn { background: var(--med-bg); color: var(--med-fg); }
+    .banner-err { background: var(--high-bg); color: var(--high-fg); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .grid-2 .card { margin-bottom: 0; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    .meta-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta-val { font-size: 0.9rem; font-weight: 500; word-break: break-word; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-high, .badge-critical, .badge-true_positive { background: var(--high-bg); color: var(--high-fg); }
+    .badge-medium, .badge-in_review, .badge-investigating, .badge-timeout, .badge-fallback, .badge-benign_suspicious {
+      background: var(--med-bg); color: var(--med-fg);
+    }
+    .badge-low, .badge-open, .badge-alert { background: var(--low-bg); color: var(--low-fg); }
+    .badge-closed, .badge-completed, .badge-false_positive { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-unknown, .badge-pending, .badge-agent { background: var(--gray-bg); color: var(--gray-fg); }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.83rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    form .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    .btn {
+      display: inline-block;
+      padding: 0.48rem 0.9rem;
+      border-radius: 7px;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .comment-item {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      margin-bottom: 0.6rem;
+    }
+    .comment-head { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+
+    .timeline { list-style: none; padding: 0; margin: 0; }
+    .timeline li {
+      border-left: 3px solid var(--accent);
+      padding: 0.45rem 0 0.55rem 0.9rem;
+      margin-bottom: 0.55rem;
+      background: var(--surface-alt);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .evidence-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.7rem;
+      background: var(--surface-alt);
+    }
+    .evidence-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.45rem;
+      font-size: 0.84rem;
+    }
+    pre {
+      margin: 0;
+      padding: 0.65rem 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); font-size: 0.88rem; margin-top: 0.6rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+    .table-scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <div class="muted"><a href="/">← Back to Alert Queue</a></div>
+        <h1>Case #{{ case.id }}: {{ alert.rule_title }}</h1>
+        <p class="subtitle">
+          <span class="badge badge-{{ alert.severity }}">{{ alert.severity }}</span>
+          <span class="badge badge-{{ case.status }}">Case: {{ case.status }}</span>
+          <span class="badge badge-{{ alert.status }}">Alert: {{ alert.status.replace('_', ' ') }}</span>
+          {% if case.verdict %}
+            <span class="badge badge-{{ case.verdict }}">{{ case.verdict_label }}</span>
+          {% else %}
+            <span class="badge badge-pending">Verdict: Pending</span>
+          {% endif %}
+        </p>
+      </div>
+      <nav aria-label="Case navigation">
+        <a class="nav-link" href="/">Alert Queue</a>
+        <a class="nav-link" href="/ai-setup">AI Setup</a>
+        <a class="nav-link" href="/reports/daily">Daily Report</a>
+        <a class="nav-link" href="/api/cases/{{ case.id }}">Case JSON</a>
+      </nav>
+    </header>
+
+    {% if flash.saved %}
+      <div class="banner banner-ok" role="status">Analyst triage saved. Case status and alert status are synced.</div>
+    {% endif %}
+    {% if flash.comment == "added" %}
+      <div class="banner banner-ok" role="status">Comment added to this case.</div>
+    {% elif flash.comment == "duplicate" %}
+      <div class="banner banner-warn" role="status">Duplicate comment ignored — that exact comment is already saved on this case.</div>
+    {% endif %}
+    {% if flash.error %}
+      <div class="banner banner-err" role="alert">{{ flash.error }}</div>
+    {% endif %}
+    {% if missing_evidence_ids %}
+      <div class="banner banner-warn" role="alert">
+        <strong>Missing Evidence Warning:</strong> Referenced event ID(s) not found in SQLite: <span class="mono">{{ missing_evidence_ids }}</span>
+      </div>
+    {% endif %}
+
+    <section class="grid-2" style="margin-bottom: 1rem;">
+      <div class="card">
+        <h2>Alert Information</h2>
+        <p style="margin: 0 0 0.5rem;">{{ alert.summary }}</p>
+        <div class="meta-grid">
+          <div>
+            <div class="meta-label">Alert / Rule</div>
+            <div class="meta-val mono">#{{ alert.id }} / {{ alert.rule_id }}</div>
+          </div>
+          <div>
+            <div class="meta-label">Host</div>
+            <div class="meta-val mono">{{ alert.host or "-" }}</div>
+          </div>
+          <div>
+            <div class="meta-label">Username</div>
+            <div class="meta-val mono">{{ alert.username or "-" }}</div>
+          </div>
+          <div>
+            <div class="meta-label">Source IP</div>
+            <div class="meta-val mono">{{ alert.src_ip or "-" }}</div>
+          </div>
+          <div>
+            <div class="meta-label">First Seen (UTC)</div>
+            <div class="meta-val mono">{{ alert.first_seen }}</div>
+          </div>
+          <div>
+            <div class="meta-label">Last Seen (UTC)</div>
+            <div class="meta-val mono">{{ alert.last_seen }}</div>
+          </div>
+          <div>
+            <div class="meta-label">Evidence Count</div>
+            <div class="meta-val mono">{{ evidence | length }} found / {{ all_evidence_ids | length }} linked</div>
+          </div>
+          <div>
+            <div class="meta-label">Closing Reason</div>
+            <div class="meta-val">{{ case.close_reason or "-" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>AI Investigation Summary</h2>
+        {% if latest_run %}
+          <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.55rem;">
+            <span class="badge badge-{{ latest_run.status }}">{{ latest_run.status }}</span>
+            <span class="mono muted">{{ latest_run.model_name }}</span>
+            <span class="mono muted">• Run #{{ latest_run.id }}</span>
+            <span class="mono muted">• {{ "%.1f"|format((latest_run.duration_ms or 0) / 1000) }}s</span>
+          </div>
+          <p style="margin: 0 0 0.4rem;">{{ latest_run.summary }}</p>
+          <div class="muted mono">
+            Tool calls traced: {{ latest_run.tool_calls | length }} • Run evidence IDs: {{ latest_run.evidence_ids }}
+          </div>
+          {% if latest_run.tool_calls %}
+            <details>
+              <summary>View AI Tool-Call Trace ({{ latest_run.tool_calls | length }} steps)</summary>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Step</th>
+                      <th>Source</th>
+                      <th>Tool</th>
+                      <th>Result</th>
+                      <th>Evidence IDs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for step in latest_run.tool_calls %}
+                      <tr>
+                        <td class="mono">{{ step.step }}</td>
+                        <td class="mono">{{ step.source }}</td>
+                        <td class="mono">{{ step.tool }}</td>
+                        <td class="mono">
+                          {% if step.skipped %}
+                            skipped ({{ step.reason }})
+                          {% else %}
+                            {{ step.result_preview }}
+                          {% endif %}
+                        </td>
+                        <td class="mono">{{ step.evidence_ids }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          {% endif %}
+          {% if agent_runs | length > 1 %}
+            <div class="muted" style="margin-top: 0.5rem;">{{ agent_runs | length }} total AI run(s) recorded for this alert (showing latest).</div>
+          {% endif %}
+        {% else %}
+          <p class="muted" style="margin: 0;">No AI agent run recorded yet for this alert. You can run <span class="mono">python -m scripts.run_day2 --alert-id {{ alert.id }}</span> or continue manual triage below.</p>
+        {% endif %}
+        <form method="post" action="/cases/{{ case.id }}/investigate" style="margin-top: 0.75rem;">
+          <button class="btn" type="submit">Run AI Triage (Active Provider)</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="grid-2" style="margin-bottom: 1rem;">
+      <div class="card">
+        <h2>Analyst Verdict &amp; Case Status</h2>
+        <form method="post" action="/cases/{{ case.id }}/triage">
+          <div class="row">
+            <div>
+              <label for="status">Case Status</label>
+              <select id="status" name="status" required>
+                {% for opt, lbl in [("open", "Open"), ("investigating", "Investigating (In Review)"), ("closed", "Closed")] %}
+                  <option value="{{ opt }}" {% if case.status == opt %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label for="verdict">Verdict</label>
+              <select id="verdict" name="verdict">
+                <option value="">-- Not decided yet --</option>
+                {% for opt, lbl in verdict_options %}
+                  <option value="{{ opt }}" {% if case.verdict == opt %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom: 0.75rem;">
+            <label for="close_reason">Closing Reason (required when status = Closed)</label>
+            <input id="close_reason" name="close_reason" type="text" list="close-reasons" maxlength="300" value="{{ case.close_reason or '' }}" placeholder="e.g. Confirmed malicious — escalated for manual remediation" />
+            <datalist id="close-reasons">
+              {% for suggestion in close_reasons %}
+                <option value="{{ suggestion }}"></option>
+              {% endfor %}
+            </datalist>
+          </div>
+          <button class="btn" type="submit">Save Triage Decision</button>
+          <p class="muted" style="margin: 0.55rem 0 0;">Read-only console: closing a case updates SQLite only and never blocks IPs or kills processes.</p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Analyst Comments ({{ comments | length }})</h2>
+        {% if comments %}
+          {% for c in comments %}
+            <div class="comment-item">
+              <div class="comment-head">
+                <strong>{{ c.author }}</strong>
+                <span class="mono">{{ c.created_at }}</span>
+              </div>
+              <div>{{ c.body }}</div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted" style="margin: 0 0 0.75rem;">No analyst comments yet.</p>
+        {% endif %}
+        <form method="post" action="/cases/{{ case.id }}/comments">
+          <div class="row" style="grid-template-columns: 1fr;">
+            <div>
+              <label for="author">Author</label>
+              <input id="author" name="author" type="text" maxlength="64" value="analyst" />
+            </div>
+            <div>
+              <label for="body">Add Comment</label>
+              <textarea id="body" name="body" required maxlength="2000" placeholder="Record your investigation note or verification result..."></textarea>
+            </div>
+          </div>
+          <button class="btn" type="submit">Post Comment</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Event Timeline ({{ timeline | length }} events, chronological)</h2>
+      {% if timeline %}
+        <ol class="timeline">
+          {% for ev in timeline %}
+            <li>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
+                <span class="mono"><strong>{{ ev.timestamp }}</strong></span>
+                <span class="mono">Event #{{ ev.id }}</span>
+                <span class="badge badge-{{ ev.origin }}">{{ ev.origin }} evidence</span>
+                <span class="badge badge-{{ ev.severity }}">{{ ev.severity }}</span>
+                <span class="mono muted">{{ ev.source_type }}{% if ev.win_event_id %} (ID {{ ev.win_event_id }}){% endif %} • {{ ev.event_type }}</span>
+              </div>
+              <div class="muted" style="margin-top: 0.2rem;">
+                Host: <span class="mono">{{ ev.host }}</span> • User: <span class="mono">{{ ev.username or "-" }}</span> • IP: <span class="mono">{{ ev.src_ip or "-" }}</span>
+              </div>
+              <div style="margin-top: 0.2rem; font-size: 0.88rem; word-break: break-word;">{{ ev.detail }}</div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted">No events found for this case.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Evidence Viewer — Original Raw Logs ({{ evidence | length }})</h2>
+      {% if evidence %}
+        {% for ev in evidence %}
+          <article class="evidence-item">
+            <div class="evidence-head">
+              <strong class="mono">Event ID #{{ ev.id }}</strong>
+              <span class="badge badge-{{ ev.origin }}">{{ ev.origin }}</span>
+              <span class="mono muted">{{ ev.timestamp }}</span>
+              <span class="mono muted">source={{ ev.source_type }}</span>
+              {% if ev.raw_line_no %}
+                <span class="mono muted">raw_line={{ ev.raw_line_no }}</span>
+              {% endif %}
+              <span class="mono muted">type={{ ev.event_type }}</span>
+            </div>
+            <pre>{{ ev.raw_log }}</pre>
+          </article>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No raw evidence logs are available for this case.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

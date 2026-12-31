@@ -1,0 +1,44 @@
+{
+  "description": "Local offline IP reputation dataset for Small Office SOC Triage Console (Day 2).",
+  "exact_ips": {
+    "185.220.101.45": {
+      "verdict": "malicious",
+      "risk_score": 90,
+      "category": "tor_exit_ssh_bruteforce",
+      "source": "local_threat_feed",
+      "notes": "Known external Tor exit / SSH brute-force scanner IP."
+    },
+    "198.51.100.77": {
+      "verdict": "malicious",
+      "risk_score": 85,
+      "category": "malware_staging_server",
+      "source": "local_threat_feed",
+      "notes": "Observed hosting suspicious PowerShell stage payloads."
+    },
+    "10.10.2.15": {
+      "verdict": "internal_benign",
+      "risk_score": 5,
+      "category": "office_workstation",
+      "source": "local_asset_inventory",
+      "notes": "Internal office workstation subnet."
+    }
+  },
+  "subnets": [
+    {
+      "cidr": "10.10.0.0/16",
+      "verdict": "internal_trusted",
+      "risk_score": 5,
+      "category": "small_office_lan",
+      "source": "local_asset_inventory",
+      "notes": "Internal small-office private network."
+    },
+    {
+      "cidr": "127.0.0.0/8",
+      "verdict": "internal_loopback",
+      "risk_score": 0,
+      "category": "loopback",
+      "source": "local_asset_inventory",
+      "notes": "Local loopback address."
+    }
+  ]
+}

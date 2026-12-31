@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: soc-triage-console
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
+      # Note: Render Free tier does NOT support persistent disks (ephemeral filesystem only).
+      # On restarts/redeploys, scripts.load_sample_data rebuilds the 20K events, 4 alerts,
+      # and 4 fallback cases automatically. For true persistence across restarts, upgrade
+      # to a paid plan and attach a disk at /data (with SOC_DB_PATH=/data/soc.db).
+      - key: SOC_DB_PATH
+        value: /tmp/soc_data/soc.db
+      - key: SOC_LOAD_SAMPLE_DATA
+        value: "true"
+      - key: SOC_RUN_INITIAL_TRIAGE
+        value: "true"
+      - key: SOC_AUTH_ENABLED
+        value: "true"
+      - key: SOC_COOKIE_SECURE
+        value: "true"
+      - key: SOC_ANALYST_USERNAME
+        value: analyst
+      - key: SOC_ANALYST_PASSWORD_HASH
+        sync: false
+      - key: SOC_ANALYST_PASSWORD
+        sync: false
+      - key: SOC_SESSION_SECRET
+        generateValue: true
+      - key: SOC_AI_PROVIDER
+        value: ollama
+      # Override Dockerfile's host.docker.internal so fallback triggers immediately without DNS hang
+      - key: OLLAMA_BASE_URL
+        value: http://127.0.0.1:11434
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: NVIDIA_NIM_API_KEY
+        sync: false

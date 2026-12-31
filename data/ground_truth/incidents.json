@@ -1,0 +1,113 @@
+{
+  "dataset_version": "day1-v1",
+  "seed": 42,
+  "generated_at": "2026-12-25T09:40:53Z",
+  "counts": {
+    "linux_events": 10000,
+    "windows_events": 10000,
+    "total_events": 20000
+  },
+  "benign_lookalikes": [
+    {
+      "source_type": "linux",
+      "host": "web-srv-01",
+      "username": "r.patel",
+      "src_ip": "10.10.2.15",
+      "note": "Only 2 failed SSH logins before success (below brute-force threshold of 5)."
+    },
+    {
+      "source_type": "windows",
+      "host": "DC-01",
+      "username": "intern_temp",
+      "group_name": "Interns",
+      "note": "Non-admin user added to Interns group (not privileged Administrators)."
+    }
+  ],
+  "incidents": [
+    {
+      "incident_id": "INC-001",
+      "type": "brute_force_then_success",
+      "source_type": "linux",
+      "expected_rule_id": "soc-rule-001",
+      "severity": "high",
+      "host": "web-srv-01",
+      "username": "devops",
+      "src_ip": "185.220.101.45",
+      "start_time": "2026-12-24T09:14:10Z",
+      "end_time": "2026-12-24T09:16:52Z",
+      "raw_file": "data/raw/linux_auth.log",
+      "raw_line_numbers": [
+        3808,
+        3811,
+        3812,
+        3814,
+        3815,
+        3816,
+        3819,
+        3821,
+        3822,
+        3823,
+        3827,
+        3830,
+        3836
+      ],
+      "description": "12 failed SSH logins followed by 1 successful SSH login from 185.220.101.45 targeting devops on web-srv-01."
+    },
+    {
+      "incident_id": "INC-002",
+      "type": "new_admin_user",
+      "source_type": "linux",
+      "expected_rule_id": "soc-rule-002",
+      "severity": "high",
+      "host": "app-srv-02",
+      "username": "sysmaint_tmp",
+      "actor": "devops",
+      "src_ip": null,
+      "start_time": "2026-12-24T11:40:05Z",
+      "end_time": "2026-12-24T11:40:21Z",
+      "raw_file": "data/raw/linux_auth.log",
+      "raw_line_numbers": [
+        4789,
+        4794
+      ],
+      "description": "New Linux user sysmaint_tmp created and added to sudo group on app-srv-02 by devops."
+    },
+    {
+      "incident_id": "INC-003",
+      "type": "new_admin_user",
+      "source_type": "windows",
+      "expected_rule_id": "soc-rule-002",
+      "severity": "high",
+      "host": "FIN-WS-04",
+      "username": "backup_admin",
+      "actor": "corp\\j.sharma",
+      "src_ip": "10.10.10.24",
+      "start_time": "2026-12-24T13:22:04Z",
+      "end_time": "2026-12-24T13:22:31Z",
+      "raw_file": "data/raw/windows_events.jsonl",
+      "raw_line_numbers": [
+        5508,
+        5516
+      ],
+      "description": "Windows user backup_admin created (4720) and added to Administrators group (4732) on FIN-WS-04 by corp\\j.sharma."
+    },
+    {
+      "incident_id": "INC-004",
+      "type": "suspicious_powershell",
+      "source_type": "windows",
+      "expected_rule_id": "soc-rule-003",
+      "severity": "high",
+      "host": "HR-WS-02",
+      "username": "corp\\a.verma",
+      "src_ip": "10.10.10.41",
+      "start_time": "2026-12-24T15:48:11Z",
+      "end_time": "2026-12-24T15:48:20Z",
+      "raw_file": "data/raw/windows_events.jsonl",
+      "raw_line_numbers": [
+        6512,
+        6515
+      ],
+      "description": "Hidden encoded PowerShell script block (4104) and WebClient DownloadString execution (4688) on HR-WS-02 by corp\\a.verma."
+    }
+  ]
+}

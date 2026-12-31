@@ -1,0 +1,29 @@
+title: Suspicious PowerShell Execution
+id: soc-rule-003
+status: experimental
+description: Detects Windows PowerShell execution or script blocks containing encoded command flags, hidden windows, or download cradles.
+level: high
+logsource:
+  product: windows
+  service: powershell
+detection:
+  type: keyword_match
+  source_type: windows
+  event_types:
+    - powershell_exec
+    - process_create
+  keywords:
+    - "-encodedcommand"
+    - "-enc "
+    - "windowstyle hidden"
+    - "downloadstring"
+    - "net.webclient"
+    - "frombase64string"
+    - "invoke-expression"
+    - "iex ("
+  group_by_minutes: 10
+tags:
+  - attack.execution
+  - attack.t1059.001
+falsepositives:
+  - Legitimate legacy deployment scripts using base64-encoded commands.

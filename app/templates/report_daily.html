@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Security Report — {{ report.report_date }} | SOC Triage Console</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --high-bg: #fee2e2;
+      --high-fg: #991b1b;
+      --med-bg: #fef3c7;
+      --med-fg: #92400e;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --low-bg: #e0f2fe;
+      --low-fg: #075985;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 1.5rem; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    h2 { margin: 1.25rem 0 0.65rem; font-size: 1.1rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .btn {
+      display: inline-block;
+      padding: 0.42rem 0.8rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+    .label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .value { font-size: 1.4rem; font-weight: 700; margin-top: 0.15rem; }
+    .note { font-size: 0.78rem; color: var(--muted); }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.95rem 1.1rem;
+      margin-bottom: 0.85rem;
+      page-break-inside: avoid;
+    }
+    .item-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.14rem 0.48rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-high, .badge-critical, .badge-true_positive { background: var(--high-bg); color: var(--high-fg); }
+    .badge-medium, .badge-timeout, .badge-fallback, .badge-investigating { background: var(--med-bg); color: var(--med-fg); }
+    .badge-low, .badge-open { background: var(--low-bg); color: var(--low-fg); }
+    .badge-closed, .badge-completed, .badge-false_positive { background: var(--ok-bg); color: var(--ok-fg); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+    .footer { margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .container { padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>Daily Security Report</h1>
+        <div class="muted">
+          Small Office SOC Triage Console • Report Date: <strong>{{ report.report_date }}</strong> • Generated (UTC): <span class="mono">{{ report.generated_at }}</span>
+        </div>
+      </div>
+      {% if not standalone %}
+        <div class="actions no-print">
+          <a class="btn" href="/">← Alert Queue</a>
+          <a class="btn" href="/reports/daily.html{% if report.filtered_by_date %}?date={{ report.report_date }}{% endif %}">Download HTML</a>
+          <a class="btn btn-primary" href="/reports/daily.pdf{% if report.filtered_by_date %}?date={{ report.report_date }}{% endif %}">Download PDF</a>
+        </div>
+      {% endif %}
+    </header>
+
+    <section class="grid" aria-label="Executive summary">
+      <div class="card">
+        <div class="label">Dataset Events</div>
+        <div class="value">{{ "{:,}".format(report.dataset.total_events) }}</div>
+        <div class="note">{{ "{:,}".format(report.dataset.linux_events) }} Linux • {{ "{:,}".format(report.dataset.windows_events) }} Windows</div>
+      </div>
+      <div class="card">
+        <div class="label">Alerts</div>
+        <div class="value">{{ report.totals.alerts }}</div>
+        <div class="note">Critical: {{ report.severity_counts.critical }} • High: {{ report.severity_counts.high }} • Med: {{ report.severity_counts.medium }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Cases</div>
+        <div class="value">{{ report.totals.cases_with_records }}</div>
+        <div class="note">Open: {{ report.case_status_counts.open }} • Investigating: {{ report.case_status_counts.investigating }} • Closed: {{ report.case_status_counts.closed }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Verdicts</div>
+        <div class="value">{{ report.verdict_counts.true_positive }} TP / {{ report.verdict_counts.false_positive }} FP</div>
+        <div class="note">Benign: {{ report.verdict_counts.benign_suspicious }} • Pending: {{ report.verdict_counts.pending }}</div>
+      </div>
+      <div class="card">
+        <div class="label">AI Runs / Comments</div>
+        <div class="value">{{ report.totals.agent_runs }} / {{ report.totals.comments }}</div>
+        <div class="note">Completed: {{ report.run_status_counts.get('completed', 0) }} • Timeout: {{ report.run_status_counts.get('timeout', 0) }} • Fallback: {{ report.run_status_counts.get('fallback', 0) }}</div>
+      </div>
+    </section>
+
+    <h2>Alert &amp; Case Details ({{ report["items"] | length }})</h2>
+    {% if report["items"] %}
+      {% for item in report["items"] %}
+        <article class="item-card">
+          <div class="item-head">
+            <div>
+              <strong>Alert #{{ item.alert_id }}: {{ item.rule_title }}</strong>
+              <span class="mono muted">({{ item.rule_id }})</span>
+            </div>
+            <div>
+              <span class="badge badge-{{ item.severity }}">{{ item.severity }}</span>
+              <span class="badge badge-{{ item.case_status }}">Case: {{ item.case_status }}</span>
+              <span class="badge badge-{{ item.verdict or 'open' }}">{{ item.verdict_label }}</span>
+            </div>
+          </div>
+          <div class="muted mono" style="margin-bottom: 0.4rem;">
+            Case: {% if item.case_id %}#{{ item.case_id }}{% else %}None{% endif %}
+            • Host: {{ item.host }}
+            • User: {{ item.username }}
+            • IP: {{ item.src_ip }}
+            • Window: {{ item.first_seen }} → {{ item.last_seen }}
+            • Comments: {{ item.comment_count }}
+          </div>
+          {% if item.close_reason != "-" %}
+            <div style="margin-bottom: 0.35rem;"><strong>Closing Reason:</strong> {{ item.close_reason }}</div>
+          {% endif %}
+          <div style="margin-bottom: 0.35rem;"><strong>AI Triage ({{ item.ai_status }}, {{ item.ai_model }}):</strong> {{ item.ai_summary }}</div>
+          <div class="muted mono">Evidence IDs ({{ item.evidence_ids | length }}): {{ item.evidence_ids }}</div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="card muted">No alerts matched this report period.</div>
+    {% endif %}
+
+    <div class="footer">
+      Read-only daily security report • Synthetic small-office telemetry • No automated blocking or destructive actions performed.
+    </div>
+  </main>
+</body>
+</html>

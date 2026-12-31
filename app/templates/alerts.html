@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Small Office SOC Triage Console — Alert Queue</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --btn-bg: #0284c7;
+      --btn-fg: #ffffff;
+      --high-bg: rgba(239, 68, 68, 0.16);
+      --high-fg: #fca5a5;
+      --med-bg: rgba(245, 158, 11, 0.16);
+      --med-fg: #fcd34d;
+      --low-bg: rgba(56, 189, 248, 0.16);
+      --low-fg: #7dd3fc;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-fg: #86efac;
+      --gray-bg: rgba(148, 163, 184, 0.16);
+      --gray-fg: #cbd5e1;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-alt: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --btn-bg: #0284c7;
+        --btn-fg: #ffffff;
+        --high-bg: #fee2e2;
+        --high-fg: #991b1b;
+        --med-bg: #fef3c7;
+        --med-fg: #92400e;
+        --low-bg: #e0f2fe;
+        --low-fg: #075985;
+        --ok-bg: #dcfce7;
+        --ok-fg: #166534;
+        --gray-bg: #e2e8f0;
+        --gray-fg: #334155;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .subtitle { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .nav-link {
+      padding: 0.42rem 0.78rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .nav-link.active { border-color: var(--accent); color: var(--accent); }
+    .nav-link:hover { border-color: var(--accent); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1.1rem;
+    }
+    .card-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .card-value { font-size: 1.6rem; font-weight: 700; margin-top: 0.2rem; }
+    .card-note { font-size: 0.79rem; color: var(--muted); margin-top: 0.1rem; }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 0.25rem; }
+    .field label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    select, input[type="search"] {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.9rem;
+      min-width: 150px;
+    }
+    input[type="search"] { min-width: 240px; }
+    .btn {
+      display: inline-block;
+      padding: 0.46rem 0.85rem;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-sm { padding: 0.34rem 0.65rem; font-size: 0.8rem; }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 960px; }
+    caption {
+      text-align: left;
+      padding: 0.9rem 1.1rem;
+      font-weight: 600;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    thead th {
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 0.8rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.9rem;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .badge-high, .badge-critical, .badge-true_positive { background: var(--high-bg); color: var(--high-fg); }
+    .badge-medium, .badge-in_review, .badge-investigating, .badge-timeout, .badge-fallback, .badge-benign_suspicious {
+      background: var(--med-bg); color: var(--med-fg);
+    }
+    .badge-low, .badge-open { background: var(--low-bg); color: var(--low-fg); }
+    .badge-closed, .badge-completed, .badge-false_positive { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-unknown, .badge-pending { background: var(--gray-bg); color: var(--gray-fg); }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+    .summary { margin-top: 0.25rem; color: var(--muted); font-size: 0.84rem; }
+    .empty { padding: 2rem; text-align: center; color: var(--muted); }
+    footer {
+      margin-top: 1.25rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>Small Office SOC Triage Console</h1>
+        <p class="subtitle">Day 3 — Alert Queue, Case Investigation, Timeline, Evidence &amp; Daily Reports</p>
+      </div>
+      <nav aria-label="Primary navigation">
+        <a class="nav-link active" href="/">Alert Queue</a>
+        <a class="nav-link" href="/ai-setup">AI Setup</a>
+        <a class="nav-link" href="/reports/daily">Daily Report</a>
+        <a class="nav-link" href="/reports/daily.pdf">Download PDF</a>
+        <a class="nav-link" href="/api/alerts">JSON API</a>
+        {% if auth_enabled %}
+          <form method="post" action="/logout" style="margin: 0;">
+            <button class="nav-link" type="submit" style="cursor: pointer;">Sign Out</button>
+          </form>
+        {% endif %}
+      </nav>
+    </header>
+
+    <section class="stats-grid" aria-label="Dataset summary">
+      <div class="card">
+        <div class="card-label">Sources</div>
+        <div class="card-value">{{ stats.sources }}</div>
+        <div class="card-note">Linux &amp; Windows feeds</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Total Events</div>
+        <div class="card-value">{{ "{:,}".format(stats.total_events) }}</div>
+        <div class="card-note">{{ "{:,}".format(stats.linux_events) }} Linux + {{ "{:,}".format(stats.windows_events) }} Windows</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Alerts</div>
+        <div class="card-value">{{ stats.total_alerts }}</div>
+        <div class="card-note">Open: {{ queue_counts.open }} • In Review: {{ queue_counts.in_review }} • Closed: {{ queue_counts.closed }}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Severity</div>
+        <div class="card-value">{{ stats.high_alerts + stats.critical_alerts }}</div>
+        <div class="card-note">High: {{ stats.high_alerts }} • Critical: {{ stats.critical_alerts }}</div>
+      </div>
+    </section>
+
+    <form class="filter-bar" method="get" action="/">
+      <div class="field">
+        <label for="severity">Severity</label>
+        <select id="severity" name="severity">
+          <option value="">All severities</option>
+          {% for opt in ["critical", "high", "medium", "low"] %}
+            <option value="{{ opt }}" {% if filters.severity == opt %}selected{% endif %}>{{ opt | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="status">Alert Status</label>
+        <select id="status" name="status">
+          <option value="">All statuses</option>
+          {% for opt, lbl in [("open", "Open"), ("in_review", "In Review"), ("closed", "Closed")] %}
+            <option value="{{ opt }}" {% if filters.status == opt %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="q">Search</label>
+        <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Host, user, IP, or rule..." />
+      </div>
+      <button class="btn" type="submit">Apply Filters</button>
+      <a class="btn btn-secondary" href="/">Reset</a>
+    </form>
+
+    <section class="table-wrap" aria-label="Detected security alerts">
+      <table>
+        <caption>Alert Queue ({{ alerts | length }})</caption>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Severity</th>
+            <th scope="col">Status</th>
+            <th scope="col">Rule &amp; Summary</th>
+            <th scope="col">Host / User / IP</th>
+            <th scope="col">AI Run</th>
+            <th scope="col">Verdict</th>
+            <th scope="col">Evidence</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if alerts %}
+            {% for alert in alerts %}
+              <tr>
+                <td class="mono">#{{ alert.id }}</td>
+                <td><span class="badge badge-{{ alert.severity }}">{{ alert.severity }}</span></td>
+                <td>
+                  <span class="badge badge-{{ alert.status }}">{{ alert.status.replace('_', ' ') }}</span>
+                  {% if alert.case_id %}
+                    <div class="summary mono">Case #{{ alert.case_id }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong>{{ alert.rule_title }}</strong>
+                  <span class="mono" style="color: var(--muted); margin-left: 0.3rem;">({{ alert.rule_id }})</span>
+                  <div class="summary">{{ alert.summary }}</div>
+                  <div class="summary mono">{{ alert.first_seen }} → {{ alert.last_seen }}</div>
+                </td>
+                <td class="mono">
+                  <div>{{ alert.host or "-" }}</div>
+                  <div>{{ alert.username or "-" }}</div>
+                  <div>{{ alert.src_ip or "-" }}</div>
+                </td>
+                <td>
+                  {% if alert.latest_run_status %}
+                    <span class="badge badge-{{ alert.latest_run_status }}">{{ alert.latest_run_status }}</span>
+                    <div class="summary mono">{{ alert.latest_model_name }}</div>
+                  {% else %}
+                    <span class="badge badge-pending">not run</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if alert.case_verdict %}
+                    <span class="badge badge-{{ alert.case_verdict }}">{{ alert.verdict_label }}</span>
+                  {% else %}
+                    <span class="badge badge-pending">pending</span>
+                  {% endif %}
+                  {% if alert.comment_count %}
+                    <div class="summary">{{ alert.comment_count }} comment{{ '' if alert.comment_count == 1 else 's' }}</div>
+                  {% endif %}
+                </td>
+                <td class="mono">{{ alert.evidence_count }}</td>
+                <td>
+                  {% if alert.case_id %}
+                    <a class="btn btn-sm" href="/cases/{{ alert.case_id }}">Open Case</a>
+                  {% else %}
+                    <form method="post" action="/alerts/{{ alert.id }}/case">
+                      <button class="btn btn-sm btn-secondary" type="submit">Create Case</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="9" class="empty">
+                No alerts match these filters. <a href="/">Reset filters</a> or run <span class="mono">python -m scripts.run_day1</span>.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <span>Read-only triage console • No automatic blocking, killing, or destructive actions</span>
+      <span><a href="/api/stats">/api/stats</a> • <a href="/api/cases">/api/cases</a> • <a href="/api/agent-runs">/api/agent-runs</a> • <a href="/health">/health</a></span>
+    </footer>
+  </main>
+</body>
+</html>
